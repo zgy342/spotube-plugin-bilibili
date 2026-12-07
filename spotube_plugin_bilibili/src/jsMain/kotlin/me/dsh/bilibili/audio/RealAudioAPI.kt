@@ -1,6 +1,7 @@
 package me.dsh.bilibili.audio
 
 import me.dsh.bilibili.bili.BiliClient
+import me.dsh.bilibili.bili.BiliConfig
 import me.dsh.bilibili.bili.DashAudioItem
 import me.dsh.bilibili.bili.encodeQueryValue
 import org.spotube.plugin_interfaces.plugin_apis.audio.AudioAPI
@@ -20,6 +21,7 @@ import org.spotube.plugin_interfaces.plugin_apis.metadata.track.MetadataTrack
  */
 class RealAudioAPI(
     private val client: BiliClient,
+    private val config: BiliConfig,
 ) : AudioAPI {
 
     override val supportedQualities: List<AudioFormat> = listOf(
@@ -144,12 +146,12 @@ class RealAudioAPI(
         // Optional relay: only desktop (VLC) needs it, and only when it is actually
         // running — Android/iOS players send a UA that Bilibili accepts, so the
         // same .smplug stays relay-free on those platforms.
-        if (RELAY_BASE.isNotEmpty() && client.pingRelay(RELAY_HEALTH)) {
+        if (config.hasRelay() && client.pingRelay(config.healthUrl())) {
             val relayed = mutableListOf<AudioStream>()
             for (audio in audios) {
                 val url = client.preferPlayableOrder(audio.allUrls()).firstOrNull() ?: continue
                 relayed += AudioStream.Lossy(
-                    url = relay(url),
+                    url = config.relayTarget(url),
                     codec = "aac",
                     container = "mp4",
                     protocol = StreamProtocol.PROGRESSIVE,
@@ -159,7 +161,7 @@ class RealAudioAPI(
             if (relayed.isEmpty()) {
                 client.durlUrl(bvid)?.let { durl ->
                     relayed += AudioStream.Lossy(
-                        url = relay(durl),
+                        url = config.relayTarget(durl),
                         codec = "aac",
                         container = "mp4",
                         protocol = StreamProtocol.PROGRESSIVE,
@@ -240,8 +242,6 @@ class RealAudioAPI(
             .ifBlank { null }
     }
 
-    private fun relay(upstream: String): String = RELAY_BASE + encodeQueryValue(upstream)
-
     private companion object {
         const val MAX_CANDIDATES = 4
 
@@ -251,7 +251,6 @@ class RealAudioAPI(
          * demands and that neither VLC nor Spotube's StreamProxy provides.
          * Empty string disables the relay (direct URLs only).
          */
-        const val RELAY_BASE = "http://127.0.0.1:8791/p?u="
-        const val RELAY_HEALTH = "http://127.0.0.1:8791/health"
+
     }
 }

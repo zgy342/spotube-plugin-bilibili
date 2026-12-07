@@ -12,7 +12,7 @@ plugins {
 
 spotubePlugin {
     name = "Bilibili Audio"
-    version = "0.9.1"
+    version = "0.10.1"
     apiVersion = "0.2.0"
     description = "Plays Spotify tracks from Bilibili audio streams (bilibili.com). Metadata still comes from your Spotify/YouTube Music provider."
     author = "蓝色大肥鱼"
@@ -21,9 +21,12 @@ spotubePlugin {
     bugs = "https://space.bilibili.com/"
     capabilities = listOf(
         PluginCapability.NETWORK_REQUESTS,
+        PluginCapability.PERSISTENT_STORAGE,
+        PluginCapability.WEBVIEW,
     )
     abilities = listOf(PluginAbility.AUDIO)
-    cookieDomains = emptyList()
+    // Only used to read the WebView's cookies after signing in on bilibili.com.
+    cookieDomains = listOf("bilibili.com", "*.bilibili.com")
     license = "AGPL-3.0-or-later"
 }
 

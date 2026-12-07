@@ -1,0 +1,11 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "bili-relay"
+main = "relay/cloudflare-worker.js"
+compatibility_date = "2026-12-01"
+
+# The relay is stateless: it only re-sends the request to Bilibili with a browser
+# User-Agent and a Referer header. No storage, no bindings, no cron.
+#
+# Deploy either way:
+#   1. Cloudflare dashboard -> Workers & Pages -> Create -> Worker -> paste the JS.
+#   2. This file + `npx wrangler deploy` (or the "Deploy to Cloudflare" button in README).

@@ -12,6 +12,7 @@ import kotlin.js.Date
  */
 class BiliClient(
     private val http: HttpClientAPI,
+    private val session: BiliSession,
 ) {
     private var mixinKey: String? = null
     private var mixinFetchedAtMs: Double = 0.0
@@ -32,11 +33,13 @@ class BiliClient(
 
     private fun nowSeconds(): Long = (Date.now() / 1000.0).toLong()
 
-    private fun apiHeaders(): Map<String, String> = mapOf(
-        "User-Agent" to UA,
-        "Referer" to REFERER,
-        "Accept" to "application/json, text/plain, */*",
-    )
+    private fun apiHeaders(): Map<String, String> = buildMap {
+        put("User-Agent", UA)
+        put("Referer", REFERER)
+        put("Accept", "application/json, text/plain, */*")
+        // Signed-in sessions unlock Dolby (30250) / Hi-Res (30251) tiers.
+        if (session.hasCookie) put("Cookie", session.cookie)
+    }
 
     private suspend fun getText(url: String): String? = try {
         val resp = http.request(HttpMethod.Get, url, apiHeaders(), null)
@@ -95,7 +98,7 @@ class BiliClient(
 
     suspend fun playUrl(bvid: String, cid: Long): PlayUrlData? {
         val url = "https://api.bilibili.com/x/player/playurl" +
-            "?bvid=$bvid&cid=$cid&fnval=16&fourk=1&otype=json"
+            "?bvid=$bvid&cid=$cid&fnval=4048&fourk=1&otype=json"
         val body = getText(url) ?: return null
         val resp = runCatching { BiliJson.decodeFromString<PlayUrlResponse>(body) }.getOrNull() ?: return null
         if (resp.code != 0) return null
