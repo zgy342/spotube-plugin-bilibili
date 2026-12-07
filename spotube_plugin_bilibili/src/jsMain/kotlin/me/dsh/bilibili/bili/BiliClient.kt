@@ -169,9 +169,13 @@ class BiliClient(
      * never returns a `durl`, which is why the earlier fallback silently did nothing.
      */
     suspend fun durlUrl(bvid: String): String? {
-        val view = view(bvid) ?: return null
-        val cid = if (view.cid != 0L) view.cid else view.pages.firstOrNull()?.cid ?: 0L
+        val cachedCid = cidCache[bvid]
+        val view = if (cachedCid == null) view(bvid) else null
+        val cid = cachedCid
+            ?: view?.let { if (it.cid != 0L) it.cid else it.pages.firstOrNull()?.cid ?: 0L }
+            ?: 0L
         if (cid == 0L) return null
+        cidCache[bvid] = cid
 
         val url = "https://api.bilibili.com/x/player/playurl" +
             "?bvid=$bvid&cid=$cid&fnval=1&platform=html5&otype=json"
@@ -212,4 +216,10 @@ class BiliClient(
         resp.statusCode == 200
     } catch (t: Throwable) {
         false
+    }
+
+    /** Hosts that are NOT Bilibili's `upos` mirrors are PCDN nodes and need no headers. */
+    fun pcdnUrls(urls: List<String>): List<String> = urls.filter { url ->
+        val host = url.substringAfter("://").substringBefore('/')
+        !host.endsWith(".bilivideo.com") && host != "bilivideo.com"
     }}

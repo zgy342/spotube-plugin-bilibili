@@ -12,7 +12,7 @@ plugins {
 
 spotubePlugin {
     name = "Bilibili Audio"
-    version = "0.9.0"
+    version = "0.9.1"
     apiVersion = "0.2.0"
     description = "Plays Spotify tracks from Bilibili audio streams (bilibili.com). Metadata still comes from your Spotify/YouTube Music provider."
     author = "蓝色大肥鱼"

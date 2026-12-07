@@ -172,74 +172,52 @@ class RealAudioAPI(
             }
         }
 
-        val streams = mutableListOf<AudioStream>()
-
-        // Tier 1: node that answers with NO headers at all (PCDN / mcdn).
-        addTier(audios, streams) { url -> client.probe(url, withUserAgent = false) }
-
-        // Tier 2: node that accepts a plain User-Agent (VLC / ExoPlayer send one).
-        if (streams.isEmpty()) {
-            addTier(audios, streams) { url -> client.probe(url, withUserAgent = true) }
+        // No relay: only PCDN nodes survive without headers, and their hostname tells
+        // us so — no probing needed. This keeps per-track cost at 3-4 HTTP calls.
+        val pcdn = mutableListOf<AudioStream>()
+        for (audio in audios) {
+            val url = client.pcdnUrls(audio.allUrls()).firstOrNull() ?: continue
+            pcdn += AudioStream.Lossy(
+                url = url,
+                codec = "aac",
+                container = "mp4",
+                protocol = StreamProtocol.PROGRESSIVE,
+                bitrate = bitrateOf(audio),
+            )
+        }
+        if (pcdn.isNotEmpty()) {
+            return pcdn.sortedByDescending { (it as? AudioStream.Lossy)?.bitrate ?: 0 }
         }
 
-        // Tier 3: html5 progressive mp4 (muxed video+audio, UA-only gate).
-        if (streams.isEmpty()) {
-            val durl = client.durlUrl(bvid)
-            if (durl != null) {
-                streams += AudioStream.Lossy(
+        // html5 progressive mp4: audio+video muxed. Android/iOS players accept it.
+        client.durlUrl(bvid)?.let { durl ->
+            return listOf(
+                AudioStream.Lossy(
                     url = durl,
                     codec = "aac",
                     container = "mp4",
                     protocol = StreamProtocol.PROGRESSIVE,
                     bitrate = 96_000,
-                )
-            }
+                ),
+            )
         }
 
-        // Tier 4: nothing verified — hand over the best DASH url anyway.
-        if (streams.isEmpty()) {
-            audios.firstOrNull()?.let { audio ->
-                client.preferPlayableOrder(audio.allUrls()).firstOrNull()?.let { url ->
-                    streams += AudioStream.Lossy(
+        // Last resort: best DASH url, unverified.
+        audios.firstOrNull()?.let { audio ->
+            client.preferPlayableOrder(audio.allUrls()).firstOrNull()?.let { url ->
+                return listOf(
+                    AudioStream.Lossy(
                         url = url,
                         codec = "aac",
                         container = "mp4",
                         protocol = StreamProtocol.PROGRESSIVE,
                         bitrate = bitrateOf(audio),
-                    )
-                }
+                    ),
+                )
             }
         }
-
-        return streams.sortedByDescending { (it as? AudioStream.Lossy)?.bitrate ?: 0 }
+        return emptyList()
     }
-
-    private suspend fun addTier(
-        audios: List<DashAudioItem>,
-        into: MutableList<AudioStream>,
-        accepts: suspend (String) -> Boolean,
-    ) {
-        for (audio in audios) {
-            var picked: String? = null
-            for (candidate in client.preferPlayableOrder(audio.allUrls())) {
-                if (accepts(candidate)) {
-                    picked = candidate
-                    break
-                }
-            }
-            if (picked == null) continue
-            into += AudioStream.Lossy(
-                url = picked,
-                codec = "aac",
-                container = "mp4",
-                // Each Bilibili audio track is a self-contained MP4 (ftyp+moov at the
-                // head), so it plays as a progressive file.
-                protocol = StreamProtocol.PROGRESSIVE,
-                bitrate = bitrateOf(audio),
-            )
-        }
-    }
-
     private fun bitrateOf(audio: DashAudioItem): Int = when (audio.id) {
         30216 -> 64_000
         30232 -> 132_000

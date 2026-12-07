@@ -94,6 +94,6 @@ class RealCoreAPI(
 
     private companion object {
         /** Set to "your-github-name/spotube-plugin-bilibili" to enable update checks. */
-        const val GITHUB_REPO = "OWNER/REPO"
+        const val GITHUB_REPO = "zgy342/spotube-plugin-bilibili"
     }
 }
