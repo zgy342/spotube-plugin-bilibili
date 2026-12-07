@@ -1,0 +1,25 @@
+{
+  "version": "2.0",
+  "envId": "{{env.ENV_ID}}",
+  "framework": {
+    "name": "bili-relay",
+    "plugins": {
+      "relay": {
+        "use": "@cloudbase/framework-plugin-function",
+        "inputs": {
+          "functionRootPath": "./cloudfunctions",
+          "functions": [
+            {
+              "name": "bili-relay",
+              "timeout": 20,
+              "runtime": "Nodejs18.15",
+              "handler": "index.main",
+              "installDependency": true,
+              "memorySize": 256
+            }
+          ]
+        }
+      }
+    }
+  }
+}

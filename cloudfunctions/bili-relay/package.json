@@ -1,0 +1,10 @@
+{
+  "name": "bili-relay",
+  "version": "1.0.0",
+  "description": "Bilibili audio relay for Spotube Bilibili Audio plugin (Tencent CloudBase / SCF)",
+  "main": "index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {}
+}

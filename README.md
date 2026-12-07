@@ -27,8 +27,15 @@ B 站的 CDN 只接受浏览器 `User-Agent`，播放 DASH 高音质轨时还要
 一键部署后会得到一个 `https://xxx.workers.dev` 地址，把它填进插件设置即可。
 
 - 免费额度 **10 万请求/天**，无需信用卡，部署完不用维护；
-- **每个用户填自己的地址**，插件不内置任何公共中转（避免所有人共用一份额度）；
-- 完整图文教程（含手动部署、验证、排错）：**[docs/relay-setup.zh-CN.md](docs/relay-setup.zh-CN.md)**
+- **每个用户填自己的地址**，插件不内置任何公共中转（避免所有人共用一份额度）。
+
+### 选哪条路
+
+| 你的情况 | 用哪个 | 教程 |
+| --- | --- | --- |
+| 海外，或能给 Worker 绑定自己的域名 | **Cloudflare Worker**（上面那个按钮） | [docs/relay-setup.zh-CN.md](docs/relay-setup.zh-CN.md) |
+| **在中国大陆**（`*.workers.dev` 被阻断） | **腾讯云开发 CloudBase**（国内直连，免费额度） | [docs/relay-cloudbase.zh-CN.md](docs/relay-cloudbase.zh-CN.md) |
+| 只在电脑上听 / 手机与电脑同 Wi-Fi | 本机中转脚本 | `relay/bili-relay.ps1` |
 
 ### 插件设置在哪
 
