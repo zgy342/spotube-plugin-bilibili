@@ -1,0 +1,13 @@
+{
+  "name": "bili-relay-fc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bilibili audio relay as an Aliyun Function Compute web function",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

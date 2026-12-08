@@ -34,7 +34,8 @@ B 站的 CDN 只接受浏览器 `User-Agent`，播放 DASH 高音质轨时还要
 | 你的情况 | 用哪个 | 教程 |
 | --- | --- | --- |
 | 海外，或能给 Worker 绑定自己的域名 | **Cloudflare Worker**（上面那个按钮） | [docs/relay-setup.zh-CN.md](docs/relay-setup.zh-CN.md) |
-| **在中国大陆**（`*.workers.dev` 被阻断） | **腾讯云开发 CloudBase**（国内直连，免费额度） | [docs/relay-cloudbase.zh-CN.md](docs/relay-cloudbase.zh-CN.md) |
+| **在中国大陆**（`*.workers.dev` 被阻断） | **阿里云函数计算 FC（Web 函数）** ← 推荐，流式转发 | [docs/relay-aliyun-fc.zh-CN.md](docs/relay-aliyun-fc.zh-CN.md) |
+| 腾讯云用户 | ⚠️ 暂不可行：函数 URL 不支持二进制响应，API 网关已停售 | [docs/relay-cloudbase.zh-CN.md](docs/relay-cloudbase.zh-CN.md) |
 | 只在电脑上听 / 手机与电脑同 Wi-Fi | 本机中转脚本 | `relay/bili-relay.ps1` |
 
 ### 插件设置在哪

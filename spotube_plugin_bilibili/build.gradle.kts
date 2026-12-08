@@ -1,4 +1,4 @@
-﻿import org.spotube.PluginAbility
+import org.spotube.PluginAbility
 import org.spotube.PluginCapability
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
@@ -12,13 +12,13 @@ plugins {
 
 spotubePlugin {
     name = "Bilibili Audio"
-    version = "0.10.1"
+    version = "0.10.2"
     apiVersion = "0.2.0"
     description = "Plays Spotify tracks from Bilibili audio streams (bilibili.com). Metadata still comes from your Spotify/YouTube Music provider."
     author = "蓝色大肥鱼"
-    contact = "https://space.bilibili.com/"
-    repository = "https://space.bilibili.com/"
-    bugs = "https://space.bilibili.com/"
+    contact = "https://github.com/zgy342/spotube-plugin-bilibili/issues"
+    repository = "https://github.com/zgy342/spotube-plugin-bilibili"
+    bugs = "https://github.com/zgy342/spotube-plugin-bilibili/issues"
     capabilities = listOf(
         PluginCapability.NETWORK_REQUESTS,
         PluginCapability.PERSISTENT_STORAGE,
