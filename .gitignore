@@ -1,0 +1,10 @@
+build/
+.gradle/
+.kotlin/
+kotlin-js-store/
+node_modules/
+*.hprof
+.idea/
+*.iml
+.DS_Store
+!gradle/wrapper/gradle-wrapper.jar
