@@ -2,12 +2,12 @@
 >
 > **`*.workers.dev` 在中国大陆被阻断**（实测：TCP 连接 20 秒超时），部署成功也无法访问。
 > 如果你在国内、且没有可用的代理，请改用腾讯云开发方案：
-> **[docs/relay-cloudbase.zh-CN.md](relay-cloudbase.zh-CN.md)**（国内直连，免费额度，3 分钟）。
+> **[docs/relay-aliyun-fc.zh-CN.md](relay-aliyun-fc.zh-CN.md)**（国内直连，按量计费约 0.1 元/晚，5 分钟）。
 >
 > 海外用户，或给 Worker 绑定了自己的域名（`relay.你的域名.com`），继续看本文即可。
 
 ---
-# 中转部署教程（3 分钟，免费）
+# 中转部署教程（Cloudflare Worker，3 分钟）
 
 > 这份文档面向**普通用户**。你不需要会编程，只要会点网页。
 
