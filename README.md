@@ -17,7 +17,7 @@
 
 ---
 
-## 想要 192k 高音质？部署一个属于你自己的中转（免费）
+## 想要 192k 高音质？部署一个属于你自己的中转
 
 B 站的 CDN 只接受浏览器 `User-Agent`，播放 DASH 高音质轨时还要 `Referer`——播放器给不了，
 所以要一个小中转补上这两个头。**手机直连也能播，但只有约 64k 混流音轨。**
@@ -26,7 +26,7 @@ B 站的 CDN 只接受浏览器 `User-Agent`，播放 DASH 高音质轨时还要
 
 一键部署后会得到一个 `https://xxx.workers.dev` 地址，把它填进插件设置即可。
 
-- 免费额度 **10 万请求/天**，无需信用卡，部署完不用维护；
+- Cloudflare 免费额度 **10 万请求/天**，无需信用卡，部署完不用维护；
 - **每个用户填自己的地址**，插件不内置任何公共中转（避免所有人共用一份额度）。
 
 ### 选哪条路
@@ -34,7 +34,7 @@ B 站的 CDN 只接受浏览器 `User-Agent`，播放 DASH 高音质轨时还要
 | 你的情况 | 用哪个 | 教程 |
 | --- | --- | --- |
 | 海外，或能给 Worker 绑定自己的域名 | **Cloudflare Worker**（上面那个按钮） | [docs/relay-setup.zh-CN.md](docs/relay-setup.zh-CN.md) |
-| **在中国大陆**（`*.workers.dev` 被阻断） | **阿里云函数计算 FC（Web 函数）** ← 推荐，流式转发 | [docs/relay-aliyun-fc.zh-CN.md](docs/relay-aliyun-fc.zh-CN.md) |
+| **在中国大陆**（`*.workers.dev` 被阻断） | **阿里云函数计算 FC**：按量计费，实测约 **0.1 元/晚**，**无长期免费额度** | [docs/relay-aliyun-fc.zh-CN.md](docs/relay-aliyun-fc.zh-CN.md) |
 | 腾讯云用户 | ⚠️ 暂不可行：函数 URL 不支持二进制响应，API 网关已停售 | [docs/relay-cloudbase.zh-CN.md](docs/relay-cloudbase.zh-CN.md) |
 | 只在电脑上听 / 手机与电脑同 Wi-Fi | 本机中转脚本 | `relay/bili-relay.ps1` |
 
