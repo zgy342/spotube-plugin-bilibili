@@ -91,6 +91,7 @@ Spotify 曲目（标题 / 艺人 / 时长）
 需要 JDK 21。
 
 ```bash
+chmod +x gradlew          # Windows 用 .\gradlew.bat，可跳过
 ./gradlew packageProductionPlugin
 # 产物：spotube_plugin_bilibili/build/distributions/plugin-production.smplug
 ```
