@@ -24,8 +24,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
       - name: Build .smplug
-        run: ./gradlew packageProductionPlugin --no-daemon
+        run: ./gradlew packageProductionPlugin --no-daemon --stacktrace
 
       - name: Rename artifact
         run: |
