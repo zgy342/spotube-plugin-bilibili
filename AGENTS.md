@@ -46,6 +46,12 @@ Windows 上没有工具链时，可直接跑 `scripts/setup-build.ps1`（从清�
    | ExoPlayer / mpv / Safari / Chrome | ✅ | ❌（需 Referer） |
    | PCDN 节点（host 不是 `*.bilivideo.com`） | ✅ 任意 UA | ✅ 任意 UA |
 
+   **PCDN 是按视频固定的，不是随机**（2026-12 实测）：同一视频连打 20 次 `playurl`，
+   仅 5 次返回 PCDN 节点；跨视频测试时《稻香》几乎次次有，另外 4 个视频 **0/6 一次都没有**。
+   因此**重试对多数视频无效**——桌面端直连的期望成功率约 25%，必须靠中转。
+   v0.10.3 的 `DIRECT_ATTEMPTS = 3` 只对"有 PCDN 但偶发不给"的视频有意义。
+
+
 3. **Spotube 有自带的本地 StreamProxy**，VLC 连的是 `127.0.0.1` 上的它，它再去拉上游 URL。
    所以"给 URL 加 header"必须发生在**中转**那一层，插件里做不到。
 
@@ -63,6 +69,8 @@ Windows 上没有工具链时，可直接跑 `scripts/setup-build.ps1`（从清�
    - ❌ **腾讯云 SCF**：函数 URL 忽略 `isBase64Encoded`，API 网关已停售。**不要再试**。
    - ⚠️ **Cloudflare Workers**：代码可用，但 `*.workers.dev` 在中国大陆被阻断（实测 TCP 超时）。
    - ✅ **本机中转**：`relay/bili-relay.ps1`（PowerShell HttpListener），仅本机/同 Wi-Fi。
+   - ✅ **NAS 常驻中转**：`relay/bili-relay-nas.mjs`（Node，原生流式，无 base64/无 6MB 上限/无冷启动），
+     全屋设备共用，永久免费。桌面端最稳的方案。
 
 7. **成本**：阿里云 FC 按量计费，实测 373 次调用 / 355 MB 出流量 / 0.10 元一晚。
    **不要开「弹性配置」**（强制最小实例数 ≥1，待机按秒计费，实测占 98% 计算量）。
@@ -80,8 +88,8 @@ spotube_plugin_bilibili/src/jsMain/…
   audio/Matching.kt      时长/标题/UP 主/关键词打分
   audio/RealAudioAPI.kt  取流阶梯：中转 → PCDN → durl → 兜底
   core/RealCoreAPI.kt    设置面板（WebView HTML 表单）+ 登录 + 更新检查
-relay/                   四套中转实现（CF / 阿里云事件函数 / 阿里云 Web 函数 / 本机）
-docs/                    用户文档（阿里云、Cloudflare、腾讯云留档）
+relay/                   中转实现：CF / 阿里云事件函数 / 阿里云 Web 函数 / 本机 PS1 / NAS 常驻(mjs)
+docs/                    用户文档（阿里云、Cloudflare、NAS、腾讯云留档）
 ```
 
 ## 验证方法（改完必测）
