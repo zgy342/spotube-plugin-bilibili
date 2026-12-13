@@ -105,4 +105,6 @@ docs/                    用户文档（阿里云、Cloudflare、NAS、腾讯云
 - 手机端无中转时仅 ~64k（html5 混流，且要解码一路视频 → 更耗电）；
 - 想彻底解决需要 **Spotube 上游给 `AudioStream` 加 headers 字段**（PR 思路已记在 `docs/handoff.zh-CN.md`）；
 - 匹配准确率：冷门曲目易匹配到翻唱，可继续调 `Matching.kt` 权重；
+- 标题里的 **Hi-Res** 现为最高档质量信号（+25，且不与 killer 叠加：`Hi-Res 翻唱` 不加分），
+  实测能让原先排第 9 位的 Hi-Res 版本升到第 1；其他质量词（无损/flac/官方…）仍是 +6；
 - 中转的分片上限 2 MB 可按需调大（FC 同步响应上限 6 MB）。
