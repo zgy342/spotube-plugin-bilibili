@@ -1,5 +1,6 @@
 package me.dsh.bilibili.audio
 
+import kotlinx.coroutines.delay
 import me.dsh.bilibili.bili.BiliClient
 import me.dsh.bilibili.bili.BiliConfig
 import me.dsh.bilibili.bili.DashAudioItem
@@ -23,6 +24,13 @@ class RealAudioAPI(
     private val client: BiliClient,
     private val config: BiliConfig,
 ) : AudioAPI {
+
+    /**
+     * Remembers a bvid's playable URL for the session, so scrubbing the progress bar
+     * does not trigger another `playurl` round trip (and another chance of hitting
+     * only upos nodes).
+     */
+    private val playableCache = mutableMapOf<String, List<AudioStream>>()
 
     override val supportedQualities: List<AudioFormat> = listOf(
         AudioFormat(
@@ -141,12 +149,18 @@ class RealAudioAPI(
     // ------------------------------------------------------------ stream ladder
 
     private suspend fun buildStreams(bvid: String): List<AudioStream> {
-        val audios = client.resolveAudio(bvid)
+        playableCache[bvid]?.let { return it }
+        val built = buildStreamsUncached(bvid)
+        if (built.isNotEmpty()) playableCache[bvid] = built
+        return built
+    }
 
-        // Optional relay: only desktop (VLC) needs it, and only when it is actually
-        // running — Android/iOS players send a UA that Bilibili accepts, so the
-        // same .smplug stays relay-free on those platforms.
+    private suspend fun buildStreamsUncached(bvid: String): List<AudioStream> {
+        // ---- Tier 1: relay -----------------------------------------------------
+        // Unchanged: exactly one playurl round trip, because a relay can fetch any
+        // node (it supplies the Referer + browser UA the player cannot).
         if (config.hasRelay() && client.pingRelay(config.healthUrl())) {
+            val audios = client.resolveAudio(bvid)
             val relayed = mutableListOf<AudioStream>()
             for (audio in audios) {
                 val url = client.preferPlayableOrder(audio.allUrls()).firstOrNull() ?: continue
@@ -174,24 +188,34 @@ class RealAudioAPI(
             }
         }
 
-        // No relay: only PCDN nodes survive without headers, and their hostname tells
-        // us so — no probing needed. This keeps per-track cost at 3-4 HTTP calls.
-        val pcdn = mutableListOf<AudioStream>()
-        for (audio in audios) {
-            val url = client.pcdnUrls(audio.allUrls()).firstOrNull() ?: continue
-            pcdn += AudioStream.Lossy(
-                url = url,
-                codec = "aac",
-                container = "mp4",
-                protocol = StreamProtocol.PROGRESSIVE,
-                bitrate = bitrateOf(audio),
-            )
-        }
-        if (pcdn.isNotEmpty()) {
-            return pcdn.sortedByDescending { (it as? AudioStream.Lossy)?.bitrate ?: 0 }
+        // ---- Tier 2: direct (no relay) ------------------------------------------
+        // Only PCDN nodes survive without headers, and Bilibili hands them out at
+        // random — roughly one playurl call in five includes one. Desktop players
+        // (VLC) are rejected on every upos host, so retry a few times with backoff
+        // before giving up.
+        repeat(DIRECT_ATTEMPTS) { attempt ->
+            if (attempt > 0) delay(RETRY_BACKOFF_MS[attempt - 1])
+
+            val audios = client.resolveAudio(bvid)
+            val pcdn = mutableListOf<AudioStream>()
+            for (audio in audios) {
+                val url = client.pcdnUrls(audio.allUrls()).firstOrNull() ?: continue
+                pcdn += AudioStream.Lossy(
+                    url = url,
+                    codec = "aac",
+                    container = "mp4",
+                    protocol = StreamProtocol.PROGRESSIVE,
+                    bitrate = bitrateOf(audio),
+                )
+            }
+            if (pcdn.isNotEmpty()) {
+                return pcdn.sortedByDescending { (it as? AudioStream.Lossy)?.bitrate ?: 0 }
+            }
         }
 
-        // html5 progressive mp4: audio+video muxed. Android/iOS players accept it.
+        // ---- Tier 3: html5 progressive mp4 (muxed) ------------------------------
+        // Android/iOS players accept it; desktop VLC does not. Still worth returning
+        // because the same plugin ships to every platform.
         client.durlUrl(bvid)?.let { durl ->
             return listOf(
                 AudioStream.Lossy(
@@ -204,21 +228,12 @@ class RealAudioAPI(
             )
         }
 
-        // Last resort: best DASH url, unverified.
-        audios.firstOrNull()?.let { audio ->
-            client.preferPlayableOrder(audio.allUrls()).firstOrNull()?.let { url ->
-                return listOf(
-                    AudioStream.Lossy(
-                        url = url,
-                        codec = "aac",
-                        container = "mp4",
-                        protocol = StreamProtocol.PROGRESSIVE,
-                        bitrate = bitrateOf(audio),
-                    ),
-                )
-            }
-        }
-        return emptyList()
+        // ---- Tier 4: give up with an actionable message -------------------------
+        // Previously this returned an empty list, which surfaced as silent silence.
+        throw IllegalStateException(
+            "Bilibili: ${bvid} 的音频节点全部被 CDN 拒绝（B 站只封播放器 UA）。" +
+                "桌面端请在插件设置里配置中转；手机端可忽略此提示。"
+        )
     }
     private fun bitrateOf(audio: DashAudioItem): Int = when (audio.id) {
         30216 -> 64_000
@@ -246,11 +261,11 @@ class RealAudioAPI(
         const val MAX_CANDIDATES = 4
 
         /**
-         * Local relay (relay/bili-relay.ps1) that re-adds `User-Agent: Chrome` and
-         * `Referer: https://www.bilibili.com/` — the two headers Bilibili's CDN
-         * demands and that neither VLC nor Spotube's StreamProxy provides.
-         * Empty string disables the relay (direct URLs only).
+         * Direct mode only. Bilibili hands out PCDN nodes (the only hosts that accept
+         * a player's User-Agent) at random, so a single `playurl` call often returns
+         * upos-only URLs that VLC cannot fetch. Retry with a short backoff.
          */
-
+        const val DIRECT_ATTEMPTS = 3
+        val RETRY_BACKOFF_MS = longArrayOf(0L, 250L, 600L)
     }
 }
