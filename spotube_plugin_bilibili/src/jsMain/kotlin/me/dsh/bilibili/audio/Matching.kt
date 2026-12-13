@@ -25,8 +25,17 @@ internal fun parseDuration(raw: String?): Long? {
 }
 
 /**
+ * Matches every spelling of "Hi-Res" that shows up in Bilibili titles.
+ *
+ * `normalize` strips brackets/punctuation but keeps hyphens and middle dots, so the
+ * wild forms are `Hi-Res`, `Hi Res`, `HiRes`, `Hi·Res`. One regex covers all of them.
+ */
+private val HI_RES = Regex("""hi[-·\s]?res(?![a-z])""")
+
+/**
  * Heuristic score (roughly 0..100) for "does this Bilibili video hold the track
- * we are looking for". Duration is the strongest signal, then title, then author.
+ * we are looking for". Duration is the strongest signal, then title, then author,
+ * with an explicit bonus for Hi-Res uploads.
  */
 internal fun scoreCandidate(
     item: SearchItem,
@@ -73,16 +82,24 @@ internal fun scoreCandidate(
         else if (artist.split(' ').any { it.length >= 2 && (title.contains(it) || author.contains(it)) }) score += 8.0
     }
 
-    // --- quality hints ---
-    val boosters = listOf("官方", "mv", "无损", "hires", "hi-res", "音频", "完整版", "flac", "动态歌词")
-    if (boosters.any { title.contains(it) }) score += 6.0
-
     // --- penalties: things that are definitely not the studio track ---
     val killers = listOf(
         "直播", "录播", "鬼畜", "翻唱", "cover", "合集", "串烧", "remix", "伴奏",
         "instrumental", "reaction", "混剪", "教程", "钢琴版", "纯音乐", "8d",
     )
-    if (killers.any { title.contains(it) }) score -= 22.0
+    val isKiller = killers.any { title.contains(it) }
+    if (isKiller) score -= 22.0
+
+    // --- quality: Hi-Res is the strongest quality signal -----------------------
+    // On Bilibili an upload advertising Hi-Res almost always carries the 30251
+    // (Hi-Res) audio track, so rank it well above ordinary uploads. It never
+    // rescues a killer: a "Hi-Res 翻唱" is still a cover and loses to a real one.
+    if (!isKiller && HI_RES.containsMatchIn(title)) score += 25.0
+
+    // Weaker, stacked hints.
+    val boosters = listOf("官方", "mv", "无损", "音频", "完整版", "flac", "动态歌词", "高音质")
+    if (boosters.any { title.contains(it) }) score += 6.0
+
     if (candSecs != null && candSecs > 15 * 60) score -= 35.0
 
     // --- popularity as a weak tie-breaker (log-ish) ---
