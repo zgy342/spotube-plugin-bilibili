@@ -33,10 +33,57 @@ B 站的 CDN 只接受浏览器 `User-Agent`，播放 DASH 高音质轨时还要
 
 | 你的情况 | 用哪个 | 教程 |
 | --- | --- | --- |
+| **桌面端（Windows / macOS / Linux）** | **本机中转** ← 桌面端直连只有约 25% 的歌能播，必须开 | [下方「桌面端本机中转」](#桌面端本机中转) |
+| **有 NAS / 常开 Linux 机器** | **NAS 常驻中转** ← 一次部署，全屋设备共用，永久免费 | [docs/relay-nas.zh-CN.md](docs/relay-nas.zh-CN.md) |
 | 海外，或能给 Worker 绑定自己的域名 | **Cloudflare Worker**（上面那个按钮） | [docs/relay-setup.zh-CN.md](docs/relay-setup.zh-CN.md) |
 | **在中国大陆**（`*.workers.dev` 被阻断） | **阿里云函数计算 FC**：按量计费，实测约 **0.1 元/晚**，**无长期免费额度** | [docs/relay-aliyun-fc.zh-CN.md](docs/relay-aliyun-fc.zh-CN.md) |
 | 腾讯云用户 | ⚠️ 暂不可行：函数 URL 不支持二进制响应，API 网关已停售 | [docs/relay-cloudbase.zh-CN.md](docs/relay-cloudbase.zh-CN.md) |
-| 只在电脑上听 / 手机与电脑同 Wi-Fi | 本机中转脚本 | `relay/bili-relay.ps1` |
+
+### 桌面端本机中转
+
+桌面端播放器是 **VLC**，而 B 站 CDN 拒绝 VLC 的 User-Agent。实测：同一个视频连打 20 次
+`playurl`，只有 **5 次**返回了能直连的 PCDN 节点，且**这个比例是按视频固定的**——
+多数视频一次都没有。所以桌面端**必须**配一个中转。
+
+最简单的做法是在本机跑一个脚本（零依赖，只监听 `127.0.0.1`）：
+
+```powershell
+# Windows：开一个窗口挂着，别关
+powershell -ExecutionPolicy Bypass -File relay\bili-relay.ps1
+```
+
+```bash
+# macOS / Linux
+node relay/bili-relay-nas.mjs
+```
+
+然后插件设置里填：
+
+```
+http://127.0.0.1:8791
+```
+
+**验证**：浏览器打开 <http://127.0.0.1:8791/health>，看到 `ok` 即成功。
+插件会自动 ping 这个地址，通了就走中转，不通则回落直连。
+
+> 想让它开机自启？Windows 把上面那行做成快捷方式放进
+> `shell:startup`；Linux 用 `pm2`（见 NAS 教程）。
+
+### NAS 常驻中转（推荐长期方案）
+
+有群晖 / 威联通 / TrueNAS / 树莓派的话，跑一次就能让**全屋设备共用**，且永久免费：
+
+```bash
+docker run -d --name bili-relay --restart unless-stopped -p 8791:8791 \
+  -v /path/to/bili-relay-nas.mjs:/app/bili-relay-nas.mjs \
+  -w /app node:20-alpine node bili-relay-nas.mjs
+```
+
+然后在插件里填 `http://<NAS的局域网IP>:8791`。
+
+完整步骤（含 Dockerfile、群晖图形界面、外网访问方案）：
+**[docs/relay-nas.zh-CN.md](docs/relay-nas.zh-CN.md)**
+
 
 ### 插件设置在哪
 
@@ -54,7 +101,12 @@ B 站的 CDN 只接受浏览器 `User-Agent`，播放 DASH 高音质轨时还要
 | 平台 | 播放器 UA | 直连 | 有中转 |
 | --- | --- | --- | --- |
 | 安卓 / iOS | ExoPlayer、Safari | ✅ 可播（混流，约 64k） | ✅ 192k 纯音频，更省电 |
-| 桌面（Windows/macOS/Linux） | **VLC（被 B 站封）** | 仅 PCDN 承载的视频可播 | ✅ 192k 纯音频 |
+| 桌面（Windows/macOS/Linux） | **VLC（被 B 站封）** | ⚠️ 仅约 25% 的视频有 PCDN 节点可播，多数失败 | ✅ 192k 纯音频 |
+
+> 直连比例是实测数据：同一个视频连打 20 次 `playurl`，只有 5 次返回 PCDN 节点；
+> 而且**有没有 PCDN 是按视频固定的**（《稻香》几乎每次都有，另外四个测试视频 0/6）。
+> v0.10.3 起直连会重试 3 次并给出明确错误提示，但**桌面端仍建议直接开中转**。
+
 
 B 站 CDN 的实测规则：
 
